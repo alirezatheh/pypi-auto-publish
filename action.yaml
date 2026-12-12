@@ -1,92 +1,108 @@
 name: PyPI Auto Publish
-description: >
-  Automate build and publish PEP 518 compliant projects on Test PyPI and/or
-  PyPI if `package.__version__` is ahead of PyPI's.
+description: >-
+  Automatically build PEP 517 Python distributions and publish newer versions
+  to TestPyPI and PyPI.
 author: Alireza Hosseini
 branding:
   icon: upload-cloud
-  color: green
+  color: blue
 
 inputs:
   test-pypi-api-token:
-    description: >
-      API token of the Test PyPI account publishing the project. If missing,
-      publish on Test PyPI is skipped.
+    description: >-
+      TestPyPI API token. If omitted, TestPyPI publishing is skipped.
     required: false
-
+    default: ""
   pypi-api-token:
-    description: >
-      API token of the PyPI account publishing the project. If missing, publish
-      on PyPI is skipped.
+    description: >-
+      PyPI API token. If omitted, PyPI publishing is skipped.
     required: false
-
+    default: ""
   package-name:
-    description: Name of the PyPI package.
+    description: >-
+      Optional PyPI package name override. Auto-detected from the built wheel
+      METADATA when left empty.
     required: false
-    default: ${{ github.event.repository.name }}
+    default: ""
+  source-dir:
+    description: Path to the Python project root containing pyproject.toml.
+    required: false
+    default: "."
+  dist-dir:
+    description: Directory where built distributions are written.
+    required: false
+    default: dist
+  dry-run:
+    description: >-
+      Build, validate, and compare versions without uploading to PyPI.
+    required: false
+    default: "false"
+  skip-check:
+    description: Skip strict twine metadata validation ('true' or 'false').
+    required: false
+    default: "false"
+
+outputs:
+  package-name:
+    description: Normalized PEP 503 package name detected or configured.
+    value: ${{ steps.publish.outputs.package-name }}
+  version:
+    description: Local package version read from built wheel metadata.
+    value: ${{ steps.publish.outputs.version }}
+  should-publish:
+    description: "'true' when the local version exceeds the latest PyPI release."
+    value: ${{ steps.publish.outputs.should-publish }}
+  should-publish-test:
+    description: >-
+      'true' when the local version exceeds the latest TestPyPI release.
+    value: ${{ steps.publish.outputs.should-publish-test }}
+  published:
+    description: "'true' when distributions were uploaded to PyPI."
+    value: ${{ steps.publish.outputs.published }}
+  published-test:
+    description: "'true' when distributions were uploaded to TestPyPI."
+    value: ${{ steps.publish.outputs.published-test }}
 
 runs:
   using: composite
   steps:
-    - name: Install dependencies
-      run: >
-        python3 -m pip install
-        -r ${{ github.action_path }}/requirements/main.txt
-      shell: bash
-
-    - name: Install local package
-      run: python3 -m pip install .
-      shell: bash
-
-
-    - name: Get PyPI info
-      id: pypi-info
-      run: >
-        python3 ${{ github.action_path }}/scripts/pypi_info.py
-        ${{ inputs.package-name }}
-      shell: bash
-
-    - name: Show PyPi info
-      run: |
-        echo should-publish=${{ steps.pypi-info.outputs.should-publish }}
-        echo should-publish-test=\
-        ${{ steps.pypi-info.outputs.should-publish-test }}
-      shell: bash
-
-    - name: Build package
-      if: >
-        ${{ (
-        inputs.test-pypi-api-token
-        && steps.pypi-info.outputs.should-publish-test == true
-        ) || (
-        inputs.pypi-api-token
-        && steps.pypi-info.outputs.should-publish == true
-        ) }}
-      run: |
-        python -m build --no-isolation
-        twine check dist/*
-      shell: bash
-
-    - name: Publish on Test PyPI
-      if: >
-        ${{
-        inputs.test-pypi-api-token
-        && steps.pypi-info.outputs.should-publish-test == true
-        }}
-      run: twine upload --repository testpypi dist/*
+    - name: Create isolated virtual environment
       shell: bash
       env:
-        TWINE_USERNAME: __token__
-        TWINE_PASSWORD: ${{ inputs.test-pypi-api-token }}
+        ACTION_PATH: ${{ github.action_path }}
+        VENV_DIR: ${{ runner.temp }}/pypi-auto-publish-venv
+      run: |
+        set -euo pipefail
+        python3 -m venv "$VENV_DIR"
+        "$VENV_DIR/bin/python" -m pip install --disable-pip-version-check --quiet "$ACTION_PATH"
 
-    - name: Publish on PyPI
-      if: >
-        ${{
-        inputs.pypi-api-token
-        && steps.pypi-info.outputs.should-publish == true
-        }}
-      run: twine upload dist/*
+    - name: Build and publish Python package
+      id: publish
       shell: bash
       env:
-        TWINE_USERNAME: __token__
-        TWINE_PASSWORD: ${{ inputs.pypi-api-token }}
+        VENV_DIR: ${{ runner.temp }}/pypi-auto-publish-venv
+        PYPI_API_TOKEN: ${{ inputs.pypi-api-token }}
+        TEST_PYPI_API_TOKEN: ${{ inputs.test-pypi-api-token }}
+        INPUT_PACKAGE_NAME: ${{ inputs.package-name }}
+        INPUT_SOURCE_DIR: ${{ inputs.source-dir }}
+        INPUT_DIST_DIR: ${{ inputs.dist-dir }}
+        INPUT_DRY_RUN: ${{ inputs.dry-run }}
+        INPUT_SKIP_CHECK: ${{ inputs.skip-check }}
+      run: |
+        set -euo pipefail
+        ARGS=(
+          publish
+          --source-dir "$INPUT_SOURCE_DIR"
+          --dist-dir "$INPUT_DIST_DIR"
+          --github-output
+        )
+        if [ -n "$INPUT_PACKAGE_NAME" ]; then
+          ARGS+=(--package-name "$INPUT_PACKAGE_NAME")
+        fi
+        if [ "$INPUT_DRY_RUN" = "true" ]; then
+          ARGS+=(--dry-run)
+        fi
+        if [ "$INPUT_SKIP_CHECK" = "true" ]; then
+          ARGS+=(--skip-check)
+        fi
+        "$VENV_DIR/bin/pypi-auto-publish" "${ARGS[@]}"
