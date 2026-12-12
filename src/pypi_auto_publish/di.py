@@ -4,20 +4,11 @@ from typing import Any
 
 import inject
 
-from pypi_auto_publish.application.commands import (
-    PublishPackageCommand,
-    PublishPackageCommandHandler,
-)
 from pypi_auto_publish.application.interfaces import (
     IOutputWriter,
     IPackageBuilder,
     IPackagePublisher,
     IPyPIIndexGateway,
-)
-from pypi_auto_publish.application.mediator import Mediator
-from pypi_auto_publish.application.queries import (
-    PlanPublishQuery,
-    PlanPublishQueryHandler,
 )
 from pypi_auto_publish.domain import VersionDomainService
 from pypi_auto_publish.infrastructure.services import (
@@ -28,24 +19,10 @@ from pypi_auto_publish.infrastructure.services import (
 )
 
 
-def register_handlers(mediator: Mediator) -> None:
-    """Register all CQRS command and query handlers on the mediator.
-
-    Args:
-        mediator: Mediator instance to populate.
-    """
-    mediator.register_query(PlanPublishQuery, PlanPublishQueryHandler)
-    mediator.register_command(
-        PublishPackageCommand,
-        PublishPackageCommandHandler,
-    )
-
-
 class DIContainer:
     """Application composition root managing inject bindings and overrides."""
 
     _initialized: bool = False
-    _mediator: Mediator | None = None
 
     @classmethod
     def initialize(
@@ -57,13 +34,8 @@ class DIContainer:
         Args:
             overrides: Optional mapping of interface types to instances.
         """
-        mediator = Mediator()
-        register_handlers(mediator)
-        cls._mediator = mediator
-
         version_service = VersionDomainService()
         default_bindings: dict[type[Any], Any] = {
-            Mediator: mediator,
             VersionDomainService: version_service,
             IPackageBuilder: PackageBuildService(version_service=version_service),
             IPyPIIndexGateway: PyPIIndexService(version_service=version_service),
@@ -81,22 +53,16 @@ class DIContainer:
         cls._initialized = True
 
     @classmethod
-    def get_mediator(cls) -> Mediator:
-        """Return the configured Mediator, initializing defaults if needed.
-
-        Returns:
-            Configured ``Mediator`` instance.
-        """
-        if not cls._initialized or cls._mediator is None:
+    def ensure_initialized(cls) -> None:
+        """Initialize the inject container with default bindings if needed."""
+        if not cls._initialized:
             cls.initialize()
-        return inject.instance(Mediator)
 
     @classmethod
     def reset(cls) -> None:
         """Clear all inject bindings and reset initialization state."""
         inject.clear()
         cls._initialized = False
-        cls._mediator = None
 
 
 @contextmanager

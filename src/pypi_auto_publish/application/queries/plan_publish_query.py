@@ -9,12 +9,12 @@ from pypi_auto_publish.application.interfaces import (
     IPackageBuilder,
     IPyPIIndexGateway,
 )
-from pypi_auto_publish.application.mediator import Query, QueryHandler
+from pypi_auto_publish.application.mediator import Mediator, QueryHandler
 from pypi_auto_publish.domain import PublishPlan, VersionDomainService
 
 
 @dataclass(frozen=True)
-class PlanPublishQuery(Query[PublishPlan]):
+class PlanPublishQuery:
     """Query comparing a locally built distribution against PyPI indexes."""
 
     source_dir: Path = Path(".")
@@ -24,6 +24,7 @@ class PlanPublishQuery(Query[PublishPlan]):
     write_github_output: bool = False
 
 
+@Mediator.register
 class PlanPublishQueryHandler(QueryHandler[PlanPublishQuery, PublishPlan]):
     """Build package metadata and compute the PyPI publish plan."""
 

@@ -3,11 +3,14 @@ from pypi_auto_publish.application.commands import (
     PublishPackageCommandHandler,
 )
 from pypi_auto_publish.application.mediator import (
-    Command,
     CommandHandler,
+    HandlerNotFoundError,
+    InvalidHandlerError,
+    InvalidRequestError,
     Mediator,
-    Query,
     QueryHandler,
+    ensure_handlers_registered,
+    register_handlers,
 )
 from pypi_auto_publish.application.queries import (
     PlanPublishQuery,
@@ -15,13 +18,16 @@ from pypi_auto_publish.application.queries import (
 )
 
 __all__ = [
-    "Command",
     "CommandHandler",
+    "HandlerNotFoundError",
+    "InvalidHandlerError",
+    "InvalidRequestError",
     "Mediator",
     "PlanPublishQuery",
     "PlanPublishQueryHandler",
     "PublishPackageCommand",
     "PublishPackageCommandHandler",
-    "Query",
     "QueryHandler",
+    "ensure_handlers_registered",
+    "register_handlers",
 ]

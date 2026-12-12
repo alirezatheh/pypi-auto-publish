@@ -1,6 +1,10 @@
 from pathlib import Path
 
 from pypi_auto_publish.application.commands import PublishPackageCommand
+from pypi_auto_publish.application.mediator import (
+    Mediator,
+    ensure_handlers_registered,
+)
 from pypi_auto_publish.application.queries import PlanPublishQuery
 from pypi_auto_publish.di import DIContainer
 from pypi_auto_publish.domain import PublishPlan, PublishResult
@@ -26,8 +30,9 @@ def plan_publish(
     Returns:
         Computed ``PublishPlan``.
     """
-    mediator = DIContainer.get_mediator()
-    return mediator.execute_query(
+    DIContainer.ensure_initialized()
+    ensure_handlers_registered()
+    plan: PublishPlan = Mediator.send(
         PlanPublishQuery(
             source_dir=source_dir,
             dist_dir=dist_dir,
@@ -36,6 +41,7 @@ def plan_publish(
             write_github_output=write_github_output,
         )
     )
+    return plan
 
 
 def publish_package(
@@ -64,8 +70,9 @@ def publish_package(
     Returns:
         ``PublishResult`` detailing publish outcomes for each index.
     """
-    mediator = DIContainer.get_mediator()
-    return mediator.execute_command(
+    DIContainer.ensure_initialized()
+    ensure_handlers_registered()
+    result: PublishResult = Mediator.send(
         PublishPackageCommand(
             source_dir=source_dir,
             dist_dir=dist_dir,
@@ -77,3 +84,4 @@ def publish_package(
             write_github_output=write_github_output,
         )
     )
+    return result

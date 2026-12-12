@@ -9,12 +9,12 @@ from pypi_auto_publish.application.interfaces import (
     IPackagePublisher,
     IPyPIIndexGateway,
 )
-from pypi_auto_publish.application.mediator import Command, CommandHandler
+from pypi_auto_publish.application.mediator import CommandHandler, Mediator
 from pypi_auto_publish.domain import PublishResult, VersionDomainService
 
 
 @dataclass(frozen=True)
-class PublishPackageCommand(Command[PublishResult]):
+class PublishPackageCommand:
     """Command to build and conditionally publish distributions to PyPI."""
 
     source_dir: Path = Path(".")
@@ -27,6 +27,7 @@ class PublishPackageCommand(Command[PublishResult]):
     write_github_output: bool = False
 
 
+@Mediator.register
 class PublishPackageCommandHandler(
     CommandHandler[PublishPackageCommand, PublishResult]
 ):
