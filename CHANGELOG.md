@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-12
+
 ### Changed
 - Rebuilt package with Clean Architecture, CQRS mediator, `inject` DI container, and Typer CLI (`pypi-auto-publish`) targeting Python 3.11-3.14.
 - Replaced global `pip install .` + `python -m build --no-isolation` with isolated PEP 517 builds and direct wheel `METADATA` inspection (`zipfile` + `email.parser`), automatically detecting package name and version.
@@ -26,5 +28,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial GitHub Action release building and publishing packages to TestPyPI and PyPI.
 
-[unreleased]: https://github.com/alirezatheh/pypi-auto-publish/compare/v1.0.0...HEAD
+[unreleased]: https://github.com/alirezatheh/pypi-auto-publish/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/alirezatheh/pypi-auto-publish/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/alirezatheh/pypi-auto-publish/releases/tag/v1.0.0
